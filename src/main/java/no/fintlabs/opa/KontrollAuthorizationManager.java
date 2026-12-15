@@ -11,6 +11,7 @@ import org.springframework.security.authentication.AuthenticationCredentialsNotF
 import org.springframework.security.authentication.InsufficientAuthenticationException;
 import org.springframework.security.authorization.AuthorizationDecision;
 import org.springframework.security.authorization.AuthorizationManager;
+import org.springframework.security.authorization.AuthorizationResult;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
@@ -57,7 +58,19 @@ public final class KontrollAuthorizationManager implements AuthorizationManager<
     }
 
     @Override
+    public AuthorizationResult authorize(Supplier<? extends Authentication> auth, RequestAuthorizationContext requestContext) {
+        return authorizeDecision(auth, requestContext);
+    }
+
+    /**
+     * @deprecated Spring Security 7 invokes {@link #authorize(Supplier, RequestAuthorizationContext)}.
+     */
+    @Deprecated(since = "4.0", forRemoval = false)
     public AuthorizationDecision check(Supplier<Authentication> auth, RequestAuthorizationContext requestContext) {
+        return authorizeDecision(auth, requestContext);
+    }
+
+    private AuthorizationDecision authorizeDecision(Supplier<? extends Authentication> auth, RequestAuthorizationContext requestContext) {
         log.debug("Checking authorization. Request URI: {}", getRequestPath(requestContext));
         if (getRequestPath(requestContext).contains("/swagger-ui") || getRequestPath(requestContext).contains("/api-docs") ||
                 getRequestPath(requestContext).contains("/opabundle") || getRequestPath(requestContext).contains("/actuator") || getRequestPath(requestContext).contains("/metrics")) {

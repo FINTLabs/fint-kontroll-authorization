@@ -81,7 +81,7 @@ public class KontrollAuthorizationManagerTest {
         when(authenticationUtil.getUrl()).thenReturn("/api/orgunits");
 
         assertDoesNotThrow(() -> {
-            kontrollAuthorizationManager.check(auth, requestAuthorizationContext);
+            kontrollAuthorizationManager.authorize(auth, requestAuthorizationContext);
         });
     }
 
@@ -95,7 +95,7 @@ public class KontrollAuthorizationManagerTest {
         when(authenticationUtil.getUrl()).thenReturn("/api/orgunits");
 
         assertDoesNotThrow(() -> {
-            kontrollAuthorizationManager.check(auth, requestAuthorizationContext);
+            kontrollAuthorizationManager.authorize(auth, requestAuthorizationContext);
         });
 
         verify(authorizationClient, times(1)).isAuthorized("", "GET", "/api/orgunits");
@@ -110,7 +110,7 @@ public class KontrollAuthorizationManagerTest {
         when(auth.get().isAuthenticated()).thenReturn(true);
 
         assertDoesNotThrow(() -> {
-            kontrollAuthorizationManager.check(auth, requestAuthorizationContext);
+            kontrollAuthorizationManager.authorize(auth, requestAuthorizationContext);
         });
     }
 
@@ -123,7 +123,7 @@ public class KontrollAuthorizationManagerTest {
         when(auth.get().isAuthenticated()).thenReturn(true);
 
         assertDoesNotThrow(() -> {
-            kontrollAuthorizationManager.check(auth, requestAuthorizationContext);
+            kontrollAuthorizationManager.authorize(auth, requestAuthorizationContext);
         });
     }
 
@@ -135,7 +135,7 @@ public class KontrollAuthorizationManagerTest {
         when(httpServletRequest.getRequestURI()).thenReturn("/api/accessmanagement");
         when(auth.get().isAuthenticated()).thenReturn(true);
 
-        assertThrows(AccessDeniedException.class, () -> kontrollAuthorizationManager.check(auth, requestAuthorizationContext));
+        assertThrows(AccessDeniedException.class, () -> kontrollAuthorizationManager.authorize(auth, requestAuthorizationContext));
     }
 
     @Test
@@ -148,7 +148,7 @@ public class KontrollAuthorizationManagerTest {
         when(httpServletRequest.getRequestURI()).thenReturn("/testunauthorized");
         when(authenticationUtil.getUrl()).thenReturn("/api/orgunits");
 
-        assertThrows(AccessDeniedException.class, () -> kontrollAuthorizationManager.check(auth, requestAuthorizationContext));
+        assertThrows(AccessDeniedException.class, () -> kontrollAuthorizationManager.authorize(auth, requestAuthorizationContext));
     }
 
     @Test
@@ -157,7 +157,7 @@ public class KontrollAuthorizationManagerTest {
 
         when(httpServletRequest.getRequestURI()).thenReturn("/api/orgunits");
 
-        assertThrows(AuthenticationCredentialsNotFoundException.class, () -> kontrollAuthorizationManager.check(notJwtAuth, requestAuthorizationContext));
+        assertThrows(AuthenticationCredentialsNotFoundException.class, () -> kontrollAuthorizationManager.authorize(notJwtAuth, requestAuthorizationContext));
     }
 
     @Test
@@ -166,7 +166,7 @@ public class KontrollAuthorizationManagerTest {
 
         when(httpServletRequest.getRequestURI()).thenReturn("/swagger-ui");
 
-        assertDoesNotThrow(() -> kontrollAuthorizationManager.check(notJwtAuth, requestAuthorizationContext));
+        assertDoesNotThrow(() -> kontrollAuthorizationManager.authorize(notJwtAuth, requestAuthorizationContext));
     }
 
     @Test
@@ -179,7 +179,7 @@ public class KontrollAuthorizationManagerTest {
         when(token.getPrincipal()).thenReturn(jwt);
 
         assertThrows(InsufficientAuthenticationException.class,
-                () -> kontrollAuthorizationManager.check(() -> token, requestAuthorizationContext),
+                () -> kontrollAuthorizationManager.authorize(() -> token, requestAuthorizationContext),
                 "User not authenticated, access is denied");
     }
 

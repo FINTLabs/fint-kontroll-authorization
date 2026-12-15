@@ -8,14 +8,10 @@ import no.fintlabs.opa.model.OpaRequest;
 import no.fintlabs.opa.model.RolesResponse;
 import no.fintlabs.opa.model.Scope;
 import no.fintlabs.opa.model.ScopesListResponse;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -30,22 +26,22 @@ import java.util.Set;
 @Component
 public class OpaApiClient {
 
-    private final RestTemplate restTemplate;
+    private final RestClient restClient;
 
-    public OpaApiClient(RestTemplate restTemplate) {
-        this.restTemplate = restTemplate;
+    public OpaApiClient(RestClient restClient) {
+        this.restClient = restClient;
     }
 
     public List<Scope> getScopesListForUser(String user, String url) {
         log.debug("Getting scopes for user {}", user);
 
-        HttpEntity<Map<String, Object>> request = createRequest(user, "GET", url);
+        Map<String, Object> request = createRequest(user, "GET", url);
 
         try {
-            ResponseEntity<ScopesListResponse> response = restTemplate.exchange("/scopeslist", HttpMethod.POST, request, ScopesListResponse.class);
-            log.debug("Got scopes from OPA: {}", response.getBody());
+            ScopesListResponse response = post("/scopeslist", request, ScopesListResponse.class);
+            log.debug("Got scopes from OPA: {}", response);
 
-            List<Scope> flattenedScopes = response.getBody().getScopes().stream()
+            List<Scope> flattenedScopes = response.getScopes().stream()
                     .flatMap(List::stream)
                     .toList();
 
@@ -70,13 +66,13 @@ public class OpaApiClient {
     }
 
     public boolean hasUserAuthorization(String user, String operation, String url) {
-        HttpEntity<Map<String, Object>> request = createRequest(user, operation, url);
+        Map<String, Object> request = createRequest(user, operation, url);
 
         try {
             log.debug("Fetching authorization for user {}, operation {} and url {}", user, operation, url);
-            ResponseEntity<AllowResponse> allow = restTemplate.exchange("/allow", HttpMethod.POST, request, AllowResponse.class);
+            AllowResponse allow = post("/allow", request, AllowResponse.class);
 
-            boolean authorized = allow.getBody() != null && allow.getBody().isAllow();
+            boolean authorized = allow != null && allow.isAllow();
             log.info("Authorization decision: user={}, operation={}, path={}, allowed={}", user, operation, url, authorized);
 
             return authorized;
@@ -92,14 +88,14 @@ public class OpaApiClient {
     public List<String> getRolesForUser(String userName, String url) {
         log.debug("Getting roles for user {}", userName);
 
-        HttpEntity<Map<String, Object>> request = createRequest(userName, "GET", url);
+        Map<String, Object> request = createRequest(userName, "GET", url);
 
         try {
-            ResponseEntity<RolesResponse> response = restTemplate.exchange("/roles", HttpMethod.POST, request, RolesResponse.class);
-            log.debug("Got roles from OPA: {}", response.getBody());
+            RolesResponse response = post("/roles", request, RolesResponse.class);
+            log.debug("Got roles from OPA: {}", response);
 
-            if (response.getBody() != null) {
-                return response.getBody().getRoles().stream()
+            if (response != null) {
+                return response.getRoles().stream()
                         .flatMap(List::stream)
                         .toList();
             }
@@ -115,14 +111,14 @@ public class OpaApiClient {
     public List<MenuItem> getMenuItemsForUser(String userName, String url) {
         log.debug("Getting menuitems for user {}", userName);
 
-        HttpEntity<Map<String, Object>> request = createRequest(userName, "GET", url);
+        Map<String, Object> request = createRequest(userName, "GET", url);
 
         try {
-            ResponseEntity<MenuItemsResponse> response = restTemplate.exchange("/menuitems", HttpMethod.POST, request, MenuItemsResponse.class);
-            log.debug("Got menuitems from OPA: {}", response.getBody());
+            MenuItemsResponse response = post("/menuitems", request, MenuItemsResponse.class);
+            log.debug("Got menuitems from OPA: {}", response);
 
-            if (response.getBody() != null) {
-                return response.getBody().getMenuItems();
+            if (response != null) {
+                return response.getMenuItems();
             }
         } catch (HttpClientErrorException e) {
             log.warn("Could not fetch menuitems for user {}. Response status: {}. URL: {}", userName, e.getStatusCode(), url, e);
@@ -133,10 +129,17 @@ public class OpaApiClient {
         return Collections.emptyList();
     }
 
-    private HttpEntity<Map<String, Object>> createRequest(String user, String operation, String url) {
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_JSON);
-        return new HttpEntity<>(Map.of("input", new OpaRequest(user, operation, url)), headers);
+    private <T> T post(String path, Map<String, Object> request, Class<T> responseType) {
+        return restClient.post()
+                .uri(path)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(request)
+                .retrieve()
+                .body(responseType);
+    }
+
+    private Map<String, Object> createRequest(String user, String operation, String url) {
+        return Map.of("input", new OpaRequest(user, operation, url));
     }
 
 
