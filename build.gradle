@@ -46,7 +46,7 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-jackson'
     implementation 'io.netty:netty-resolver-dns-native-macos::osx-aarch_64'
     implementation 'no.fintlabs:fint-resource-server-security:1.1.0'
-    api 'no.fintlabs:fint-kontroll-error-handling:1.1.0'
+    api 'no.fintlabs:fint-kontroll-error-handling:2.0.0'
 
     compileOnly 'org.projectlombok:lombok'
 
